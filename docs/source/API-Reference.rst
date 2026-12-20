@@ -1,0 +1,25 @@
+API Reference
+=============
+The API is organized by the operation or type family below. The version 1
+reference is available below for historical use.
+
+* :doc:`API-Reference/SpatialIndexes`
+* :doc:`API-Reference/Geometries`
+* :doc:`API-Reference/Predicates`
+* :doc:`Access traits <API-Reference/AccessTraits>`
+* :doc:`API-Reference/Callbacks`
+* :doc:`API-Reference/Clustering`
+* :doc:`API-Reference/Interpolation`
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+   :titlesonly:
+
+   API-Reference/SpatialIndexes
+   API-Reference/Geometries
+   API-Reference/Predicates
+   API-Reference/AccessTraits
+   API-Reference/Callbacks
+   API-Reference/Clustering
+   API-Reference/Interpolation
