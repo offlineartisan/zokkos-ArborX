@@ -1,0 +1,192 @@
+-- SPDX-License-Identifier: BSD-3-Clause
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.arborx_opt.crate.given use
+    box_box_dist_f32_batch_base-given, box_box_dist_f32_batch_opt-given,
+    box_expand_f32_batch_base-given,
+    box_intersects_f32_batch_base-given, box_intersects_f32_batch_opt-given,
+    morton64_batch_fast-given,
+    point_box_dist_sq_f32_batch_base-given, point_box_dist_sq_f32_batch_opt-given,
+    slice_max_f32_opt-given, slice_min_f32_opt-given
+from Rattle.arborx_opt.specs use
+    box_box_dist_spec, box_intersects_flag, clane_f32, lane_f32, morton64_spec,
+    point_box_dist_sq_spec, robust_max_spec, robust_min_spec
+from native.List use get_or, length
+from std.Path use ◌≡◌
+
+abbrev pub morton64_batch_fast {𝓁} : morton64_batch_fast-given {𝓁, _}
+morton64_batch_fast = record {
+  m64_fast_main = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          get_or now.out.old k 0 ≡ morton64_spec (get_or now.x.now k 0) (get_or now.y.now k 0) (get_or now.z.now k 0));
+  m64_fast_main-measure = λ now. now.n - now.i;
+  m64_fast_tail = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          get_or now.out.old k 0 ≡ morton64_spec (get_or now.x.now k 0) (get_or now.y.now k 0) (get_or now.z.now k 0));
+  m64_fast_tail-measure = λ now. now.n - now.i;
+}
+
+abbrev pub point_box_dist_sq_f32_batch_base {𝓁} : point_box_dist_sq_f32_batch_base-given {𝓁, _}
+point_box_dist_sq_f32_batch_base = record {
+  pbdsq_base = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          clane_f32 now.out.old k ≡ point_box_dist_sq_spec
+              (lane_f32 now.px.now k) (lane_f32 now.py.now k) (lane_f32 now.pz.now k)
+              (lane_f32 now.bmin_x.now k) (lane_f32 now.bmin_y.now k) (lane_f32 now.bmin_z.now k)
+              (lane_f32 now.bmax_x.now k) (lane_f32 now.bmax_y.now k) (lane_f32 now.bmax_z.now k));
+  pbdsq_base-measure = λ now. now.n - now.i;
+}
+
+abbrev pub point_box_dist_sq_f32_batch_opt {𝓁} : point_box_dist_sq_f32_batch_opt-given {𝓁, _}
+point_box_dist_sq_f32_batch_opt = record {
+  pbdsq_opt_main = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          clane_f32 now.out.old k ≡ point_box_dist_sq_spec
+              (lane_f32 now.px.now k) (lane_f32 now.py.now k) (lane_f32 now.pz.now k)
+              (lane_f32 now.bmin_x.now k) (lane_f32 now.bmin_y.now k) (lane_f32 now.bmin_z.now k)
+              (lane_f32 now.bmax_x.now k) (lane_f32 now.bmax_y.now k) (lane_f32 now.bmax_z.now k));
+  pbdsq_opt_main-measure = λ now. now.n - now.i;
+  pbdsq_opt_tail = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          clane_f32 now.out.old k ≡ point_box_dist_sq_spec
+              (lane_f32 now.px.now k) (lane_f32 now.py.now k) (lane_f32 now.pz.now k)
+              (lane_f32 now.bmin_x.now k) (lane_f32 now.bmin_y.now k) (lane_f32 now.bmin_z.now k)
+              (lane_f32 now.bmax_x.now k) (lane_f32 now.bmax_y.now k) (lane_f32 now.bmax_z.now k));
+  pbdsq_opt_tail-measure = λ now. now.n - now.i;
+}
+
+abbrev pub box_box_dist_f32_batch_base {𝓁} : box_box_dist_f32_batch_base-given {𝓁, _}
+box_box_dist_f32_batch_base = record {
+  bbd_base = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          clane_f32 now.out.old k ≡ box_box_dist_spec
+              (lane_f32 now.ax0.now k) (lane_f32 now.ay0.now k) (lane_f32 now.az0.now k)
+              (lane_f32 now.ax1.now k) (lane_f32 now.ay1.now k) (lane_f32 now.az1.now k)
+              (lane_f32 now.bx0.now k) (lane_f32 now.by0.now k) (lane_f32 now.bz0.now k)
+              (lane_f32 now.bx1.now k) (lane_f32 now.by1.now k) (lane_f32 now.bz1.now k));
+  bbd_base-measure = λ now. now.n - now.i;
+}
+
+abbrev pub box_box_dist_f32_batch_opt {𝓁} : box_box_dist_f32_batch_opt-given {𝓁, _}
+box_box_dist_f32_batch_opt = record {
+  bbd_opt_main = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          clane_f32 now.out.old k ≡ box_box_dist_spec
+              (lane_f32 now.ax0.now k) (lane_f32 now.ay0.now k) (lane_f32 now.az0.now k)
+              (lane_f32 now.ax1.now k) (lane_f32 now.ay1.now k) (lane_f32 now.az1.now k)
+              (lane_f32 now.bx0.now k) (lane_f32 now.by0.now k) (lane_f32 now.bz0.now k)
+              (lane_f32 now.bx1.now k) (lane_f32 now.by1.now k) (lane_f32 now.bz1.now k));
+  bbd_opt_main-measure = λ now. now.n - now.i;
+  bbd_opt_tail = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          clane_f32 now.out.old k ≡ box_box_dist_spec
+              (lane_f32 now.ax0.now k) (lane_f32 now.ay0.now k) (lane_f32 now.az0.now k)
+              (lane_f32 now.ax1.now k) (lane_f32 now.ay1.now k) (lane_f32 now.az1.now k)
+              (lane_f32 now.bx0.now k) (lane_f32 now.by0.now k) (lane_f32 now.bz0.now k)
+              (lane_f32 now.bx1.now k) (lane_f32 now.by1.now k) (lane_f32 now.bz1.now k));
+  bbd_opt_tail-measure = λ now. now.n - now.i;
+}
+
+abbrev pub box_expand_f32_batch_base {𝓁} : box_expand_f32_batch_base-given {𝓁, _}
+box_expand_f32_batch_base = record {
+  bexp_base = λ now.
+      (now.i ≤ now.n)
+      × (length now.ox0.old ≡ now.n) × (length now.oy0.old ≡ now.n) × (length now.oz0.old ≡ now.n)
+      × (length now.ox1.old ≡ now.n) × (length now.oy1.old ≡ now.n) × (length now.oz1.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          (lane_f32 now.ox0.old k ≡ robust_min_spec (lane_f32 now.bx0.now k) (lane_f32 now.ax0.now k))
+          × (lane_f32 now.oy0.old k ≡ robust_min_spec (lane_f32 now.by0.now k) (lane_f32 now.ay0.now k))
+          × (lane_f32 now.oz0.old k ≡ robust_min_spec (lane_f32 now.bz0.now k) (lane_f32 now.az0.now k))
+          × (lane_f32 now.ox1.old k ≡ robust_max_spec (lane_f32 now.bx1.now k) (lane_f32 now.ax1.now k))
+          × (lane_f32 now.oy1.old k ≡ robust_max_spec (lane_f32 now.by1.now k) (lane_f32 now.ay1.now k))
+          × (lane_f32 now.oz1.old k ≡ robust_max_spec (lane_f32 now.bz1.now k) (lane_f32 now.az1.now k)));
+  bexp_base-measure = λ now. now.n - now.i;
+}
+
+abbrev pub slice_min_f32_opt {𝓁} : slice_min_f32_opt-given {𝓁, _}
+slice_min_f32_opt = record {
+  smin_main = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          lane_f32 now.out.old k ≡ robust_min_spec (lane_f32 now.b.now k) (lane_f32 now.a.now k));
+  smin_main-measure = λ now. now.n - now.i;
+  smin_tail = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          lane_f32 now.out.old k ≡ robust_min_spec (lane_f32 now.b.now k) (lane_f32 now.a.now k));
+  smin_tail-measure = λ now. now.n - now.i;
+}
+
+abbrev pub slice_max_f32_opt {𝓁} : slice_max_f32_opt-given {𝓁, _}
+slice_max_f32_opt = record {
+  smax_main = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          lane_f32 now.out.old k ≡ robust_max_spec (lane_f32 now.b.now k) (lane_f32 now.a.now k));
+  smax_main-measure = λ now. now.n - now.i;
+  smax_tail = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          lane_f32 now.out.old k ≡ robust_max_spec (lane_f32 now.b.now k) (lane_f32 now.a.now k));
+  smax_tail-measure = λ now. now.n - now.i;
+}
+
+abbrev pub box_intersects_f32_batch_base {𝓁} : box_intersects_f32_batch_base-given {𝓁, _}
+box_intersects_f32_batch_base = record {
+  bi_base = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          get_or now.out.old k 0 ≡ box_intersects_flag
+              (lane_f32 now.ax0.now k) (lane_f32 now.ay0.now k) (lane_f32 now.az0.now k)
+              (lane_f32 now.ax1.now k) (lane_f32 now.ay1.now k) (lane_f32 now.az1.now k)
+              (lane_f32 now.bx0.now k) (lane_f32 now.by0.now k) (lane_f32 now.bz0.now k)
+              (lane_f32 now.bx1.now k) (lane_f32 now.by1.now k) (lane_f32 now.bz1.now k));
+  bi_base-measure = λ now. now.n - now.i;
+}
+
+abbrev pub box_intersects_f32_batch_opt {𝓁} : box_intersects_f32_batch_opt-given {𝓁, _}
+box_intersects_f32_batch_opt = record {
+  bi_opt_main = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          get_or now.out.old k 0 ≡ box_intersects_flag
+              (lane_f32 now.ax0.now k) (lane_f32 now.ay0.now k) (lane_f32 now.az0.now k)
+              (lane_f32 now.ax1.now k) (lane_f32 now.ay1.now k) (lane_f32 now.az1.now k)
+              (lane_f32 now.bx0.now k) (lane_f32 now.by0.now k) (lane_f32 now.bz0.now k)
+              (lane_f32 now.bx1.now k) (lane_f32 now.by1.now k) (lane_f32 now.bz1.now k));
+  bi_opt_main-measure = λ now. now.n - now.i;
+  bi_opt_tail = λ now.
+      (now.i ≤ now.n)
+      × (length now.out.old ≡ now.n)
+      × ((k : ℕ) → k < now.i →
+          get_or now.out.old k 0 ≡ box_intersects_flag
+              (lane_f32 now.ax0.now k) (lane_f32 now.ay0.now k) (lane_f32 now.az0.now k)
+              (lane_f32 now.ax1.now k) (lane_f32 now.ay1.now k) (lane_f32 now.az1.now k)
+              (lane_f32 now.bx0.now k) (lane_f32 now.by0.now k) (lane_f32 now.bz0.now k)
+              (lane_f32 now.bx1.now k) (lane_f32 now.by1.now k) (lane_f32 now.bz1.now k));
+  bi_opt_tail-measure = λ now. now.n - now.i;
+}

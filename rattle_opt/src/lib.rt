@@ -31,7 +31,7 @@ pub extern "C" fn arborx_rattle_morton64_opt(x: &[u64], y: &[u64], z: &[u64], ou
     requires { (length y.now ≡ length x.now) × (length z.now ≡ length x.now) × (length out.old ≡ length x.now) }
     ensures { length out.new ≡ length x.now }
 {
-    arborx_kernels::morton64_batch_opt(x, y, z, out);
+    arborx_opt::morton64_batch_fast(x, y, z, out);
 }
 
 #[unsafe(no_mangle)]
@@ -81,5 +81,185 @@ pub extern "C" fn arborx_rattle_point_box_dist_f32_opt(
 {
     arborx_kernels::point_box_dist_f32_batch_opt(
         px, py, pz, bmin_x, bmin_y, bmin_z, bmax_x, bmax_y, bmax_z, out,
+    );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn arborx_rattle_point_box_dist_sq_f32_base(
+    px: &[f32], py: &[f32], pz: &[f32],
+    bmin_x: &[f32], bmin_y: &[f32], bmin_z: &[f32],
+    bmax_x: &[f32], bmax_y: &[f32], bmax_z: &[f32],
+    out: &mut [f32],
+)
+    requires {
+        (length py.now ≡ length px.now)
+        × (length pz.now ≡ length px.now)
+        × (length bmin_x.now ≡ length px.now)
+        × (length bmin_y.now ≡ length px.now)
+        × (length bmin_z.now ≡ length px.now)
+        × (length bmax_x.now ≡ length px.now)
+        × (length bmax_y.now ≡ length px.now)
+        × (length bmax_z.now ≡ length px.now)
+        × (length out.old ≡ length px.now)
+    }
+    ensures { length out.new ≡ length px.now }
+{
+    arborx_opt::point_box_dist_sq_f32_batch_base(
+        px, py, pz, bmin_x, bmin_y, bmin_z, bmax_x, bmax_y, bmax_z, out,
+    );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn arborx_rattle_point_box_dist_sq_f32_opt(
+    px: &[f32], py: &[f32], pz: &[f32],
+    bmin_x: &[f32], bmin_y: &[f32], bmin_z: &[f32],
+    bmax_x: &[f32], bmax_y: &[f32], bmax_z: &[f32],
+    out: &mut [f32],
+)
+    requires {
+        (length py.now ≡ length px.now)
+        × (length pz.now ≡ length px.now)
+        × (length bmin_x.now ≡ length px.now)
+        × (length bmin_y.now ≡ length px.now)
+        × (length bmin_z.now ≡ length px.now)
+        × (length bmax_x.now ≡ length px.now)
+        × (length bmax_y.now ≡ length px.now)
+        × (length bmax_z.now ≡ length px.now)
+        × (length out.old ≡ length px.now)
+    }
+    ensures { length out.new ≡ length px.now }
+{
+    arborx_opt::point_box_dist_sq_f32_batch_opt(
+        px, py, pz, bmin_x, bmin_y, bmin_z, bmax_x, bmax_y, bmax_z, out,
+    );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn arborx_rattle_box_box_dist_f32_base(
+    ax0: &[f32], ay0: &[f32], az0: &[f32], ax1: &[f32], ay1: &[f32], az1: &[f32],
+    bx0: &[f32], by0: &[f32], bz0: &[f32], bx1: &[f32], by1: &[f32], bz1: &[f32],
+    out: &mut [f32],
+)
+    requires {
+        (length ay0.now ≡ length ax0.now) × (length az0.now ≡ length ax0.now)
+        × (length ax1.now ≡ length ax0.now) × (length ay1.now ≡ length ax0.now) × (length az1.now ≡ length ax0.now)
+        × (length bx0.now ≡ length ax0.now) × (length by0.now ≡ length ax0.now) × (length bz0.now ≡ length ax0.now)
+        × (length bx1.now ≡ length ax0.now) × (length by1.now ≡ length ax0.now) × (length bz1.now ≡ length ax0.now)
+        × (length out.old ≡ length ax0.now)
+    }
+    ensures { length out.new ≡ length ax0.now }
+{
+    arborx_opt::box_box_dist_f32_batch_base(
+        ax0, ay0, az0, ax1, ay1, az1, bx0, by0, bz0, bx1, by1, bz1, out,
+    );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn arborx_rattle_box_box_dist_f32_opt(
+    ax0: &[f32], ay0: &[f32], az0: &[f32], ax1: &[f32], ay1: &[f32], az1: &[f32],
+    bx0: &[f32], by0: &[f32], bz0: &[f32], bx1: &[f32], by1: &[f32], bz1: &[f32],
+    out: &mut [f32],
+)
+    requires {
+        (length ay0.now ≡ length ax0.now) × (length az0.now ≡ length ax0.now)
+        × (length ax1.now ≡ length ax0.now) × (length ay1.now ≡ length ax0.now) × (length az1.now ≡ length ax0.now)
+        × (length bx0.now ≡ length ax0.now) × (length by0.now ≡ length ax0.now) × (length bz0.now ≡ length ax0.now)
+        × (length bx1.now ≡ length ax0.now) × (length by1.now ≡ length ax0.now) × (length bz1.now ≡ length ax0.now)
+        × (length out.old ≡ length ax0.now)
+    }
+    ensures { length out.new ≡ length ax0.now }
+{
+    arborx_opt::box_box_dist_f32_batch_opt(
+        ax0, ay0, az0, ax1, ay1, az1, bx0, by0, bz0, bx1, by1, bz1, out,
+    );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn arborx_rattle_box_expand_f32_base(
+    ax0: &[f32], ay0: &[f32], az0: &[f32], ax1: &[f32], ay1: &[f32], az1: &[f32],
+    bx0: &[f32], by0: &[f32], bz0: &[f32], bx1: &[f32], by1: &[f32], bz1: &[f32],
+    ox0: &mut [f32], oy0: &mut [f32], oz0: &mut [f32],
+    ox1: &mut [f32], oy1: &mut [f32], oz1: &mut [f32],
+)
+    requires {
+        (length ay0.now ≡ length ax0.now) × (length az0.now ≡ length ax0.now)
+        × (length ax1.now ≡ length ax0.now) × (length ay1.now ≡ length ax0.now) × (length az1.now ≡ length ax0.now)
+        × (length bx0.now ≡ length ax0.now) × (length by0.now ≡ length ax0.now) × (length bz0.now ≡ length ax0.now)
+        × (length bx1.now ≡ length ax0.now) × (length by1.now ≡ length ax0.now) × (length bz1.now ≡ length ax0.now)
+        × (length ox0.old ≡ length ax0.now) × (length oy0.old ≡ length ax0.now) × (length oz0.old ≡ length ax0.now)
+        × (length ox1.old ≡ length ax0.now) × (length oy1.old ≡ length ax0.now) × (length oz1.old ≡ length ax0.now)
+    }
+    ensures {
+        (length ox0.new ≡ length ax0.now) × (length oy0.new ≡ length ax0.now) × (length oz0.new ≡ length ax0.now)
+        × (length ox1.new ≡ length ax0.now) × (length oy1.new ≡ length ax0.now) × (length oz1.new ≡ length ax0.now)
+    }
+{
+    arborx_opt::box_expand_f32_batch_base(
+        ax0, ay0, az0, ax1, ay1, az1, bx0, by0, bz0, bx1, by1, bz1, ox0, oy0, oz0, ox1, oy1, oz1,
+    );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn arborx_rattle_box_expand_f32_opt(
+    ax0: &[f32], ay0: &[f32], az0: &[f32], ax1: &[f32], ay1: &[f32], az1: &[f32],
+    bx0: &[f32], by0: &[f32], bz0: &[f32], bx1: &[f32], by1: &[f32], bz1: &[f32],
+    ox0: &mut [f32], oy0: &mut [f32], oz0: &mut [f32],
+    ox1: &mut [f32], oy1: &mut [f32], oz1: &mut [f32],
+)
+    requires {
+        (length ay0.now ≡ length ax0.now) × (length az0.now ≡ length ax0.now)
+        × (length ax1.now ≡ length ax0.now) × (length ay1.now ≡ length ax0.now) × (length az1.now ≡ length ax0.now)
+        × (length bx0.now ≡ length ax0.now) × (length by0.now ≡ length ax0.now) × (length bz0.now ≡ length ax0.now)
+        × (length bx1.now ≡ length ax0.now) × (length by1.now ≡ length ax0.now) × (length bz1.now ≡ length ax0.now)
+        × (length ox0.old ≡ length ax0.now) × (length oy0.old ≡ length ax0.now) × (length oz0.old ≡ length ax0.now)
+        × (length ox1.old ≡ length ax0.now) × (length oy1.old ≡ length ax0.now) × (length oz1.old ≡ length ax0.now)
+    }
+    ensures {
+        (length ox0.new ≡ length ax0.now) × (length oy0.new ≡ length ax0.now) × (length oz0.new ≡ length ax0.now)
+        × (length ox1.new ≡ length ax0.now) × (length oy1.new ≡ length ax0.now) × (length oz1.new ≡ length ax0.now)
+    }
+{
+    arborx_opt::box_expand_f32_batch_opt(
+        ax0, ay0, az0, ax1, ay1, az1, bx0, by0, bz0, bx1, by1, bz1, ox0, oy0, oz0, ox1, oy1, oz1,
+    );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn arborx_rattle_box_intersects_f32_base(
+    ax0: &[f32], ay0: &[f32], az0: &[f32], ax1: &[f32], ay1: &[f32], az1: &[f32],
+    bx0: &[f32], by0: &[f32], bz0: &[f32], bx1: &[f32], by1: &[f32], bz1: &[f32],
+    out: &mut [u32],
+)
+    requires {
+        (length ay0.now ≡ length ax0.now) × (length az0.now ≡ length ax0.now)
+        × (length ax1.now ≡ length ax0.now) × (length ay1.now ≡ length ax0.now) × (length az1.now ≡ length ax0.now)
+        × (length bx0.now ≡ length ax0.now) × (length by0.now ≡ length ax0.now) × (length bz0.now ≡ length ax0.now)
+        × (length bx1.now ≡ length ax0.now) × (length by1.now ≡ length ax0.now) × (length bz1.now ≡ length ax0.now)
+        × (length out.old ≡ length ax0.now)
+    }
+    ensures { length out.new ≡ length ax0.now }
+{
+    arborx_opt::box_intersects_f32_batch_base(
+        ax0, ay0, az0, ax1, ay1, az1, bx0, by0, bz0, bx1, by1, bz1, out,
+    );
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn arborx_rattle_box_intersects_f32_opt(
+    ax0: &[f32], ay0: &[f32], az0: &[f32], ax1: &[f32], ay1: &[f32], az1: &[f32],
+    bx0: &[f32], by0: &[f32], bz0: &[f32], bx1: &[f32], by1: &[f32], bz1: &[f32],
+    out: &mut [u32],
+)
+    requires {
+        (length ay0.now ≡ length ax0.now) × (length az0.now ≡ length ax0.now)
+        × (length ax1.now ≡ length ax0.now) × (length ay1.now ≡ length ax0.now) × (length az1.now ≡ length ax0.now)
+        × (length bx0.now ≡ length ax0.now) × (length by0.now ≡ length ax0.now) × (length bz0.now ≡ length ax0.now)
+        × (length bx1.now ≡ length ax0.now) × (length by1.now ≡ length ax0.now) × (length bz1.now ≡ length ax0.now)
+        × (length out.old ≡ length ax0.now)
+    }
+    ensures { length out.new ≡ length ax0.now }
+{
+    arborx_opt::box_intersects_f32_batch_opt(
+        ax0, ay0, az0, ax1, ay1, az1, bx0, by0, bz0, bx1, by1, bz1, out,
     );
 }
