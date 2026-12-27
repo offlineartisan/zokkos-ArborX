@@ -119,6 +119,45 @@ struct TreeTraversal<BVH, Predicates, Callback, SpatialPredicateTag>
   }
 };
 
+template <typename Geometry>
+struct IsPointOrBox : std::bool_constant<GeometryTraits::is_point_v<Geometry> ||
+                                         GeometryTraits::is_box_v<Geometry>>
+{};
+
+template <typename Predicate>
+struct NearestPredicateGeometry
+{
+  static constexpr bool is_standard = false;
+  using geometry_type = void;
+};
+
+template <typename Geometry>
+struct NearestPredicateGeometry<Nearest<Geometry>>
+{
+  static constexpr bool is_standard = true;
+  using geometry_type = Geometry;
+};
+
+template <typename Predicate, typename Data>
+struct NearestPredicateGeometry<PredicateWithAttachment<Predicate, Data>>
+    : NearestPredicateGeometry<Predicate>
+{};
+
+template <typename Predicate, typename Indexable, typename BoundingVolume>
+inline constexpr bool can_use_squared_distance_v = [] {
+  using Traits = NearestPredicateGeometry<std::remove_cvref_t<Predicate>>;
+  if constexpr (!Traits::is_standard)
+    return false;
+  else
+  {
+    using QueryGeom = std::remove_cvref_t<typename Traits::geometry_type>;
+    using LeafGeom = std::remove_cvref_t<Indexable>;
+    using NodeGeom = std::remove_cvref_t<BoundingVolume>;
+    return IsPointOrBox<QueryGeom>::value && IsPointOrBox<LeafGeom>::value &&
+           IsPointOrBox<NodeGeom>::value;
+  }
+}();
+
 template <typename BVH, typename Predicates, typename Callback>
 struct TreeTraversal<BVH, Predicates, Callback, NearestPredicateTag>
 {
@@ -213,11 +252,29 @@ struct TreeTraversal<BVH, Predicates, Callback, NearestPredicateTag>
         heap(UnmanagedStaticVector<PairIndexDistance>(buffer.data(), k));
 
     auto &bvh = _bvh;
+    using IndexableType =
+        std::remove_cvref_t<decltype(HappyTreeFriends::getIndexable(bvh, 0))>;
+    using BoundingVolumeType = std::remove_cvref_t<
+        decltype(HappyTreeFriends::getInternalBoundingVolume(bvh, 0))>;
     auto const distance = [&predicate, &bvh](int j) {
-      return HappyTreeFriends::isLeaf(bvh, j)
-                 ? predicate.distance(HappyTreeFriends::getIndexable(bvh, j))
-                 : predicate.distance(
-                       HappyTreeFriends::getInternalBoundingVolume(bvh, j));
+      if constexpr (can_use_squared_distance_v<Predicate, IndexableType,
+                                               BoundingVolumeType>)
+      {
+        auto const &geom = getGeometry(predicate);
+        return HappyTreeFriends::isLeaf(bvh, j)
+                   ? Details::distanceSquared(
+                         geom, HappyTreeFriends::getIndexable(bvh, j))
+                   : Details::distanceSquared(
+                         geom,
+                         HappyTreeFriends::getInternalBoundingVolume(bvh, j));
+      }
+      else
+      {
+        return HappyTreeFriends::isLeaf(bvh, j)
+                   ? predicate.distance(HappyTreeFriends::getIndexable(bvh, j))
+                   : predicate.distance(
+                         HappyTreeFriends::getInternalBoundingVolume(bvh, j));
+      }
     };
 
     constexpr int SENTINEL = -1;

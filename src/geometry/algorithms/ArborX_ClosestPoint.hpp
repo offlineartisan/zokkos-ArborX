@@ -54,12 +54,11 @@ struct closestPoint<PointTag, BoxTag, Point, Box>
     Point projected_point;
     for (int d = 0; d < DIM; ++d)
     {
-      if (point[d] < box.minCorner()[d])
-        projected_point[d] = box.minCorner()[d];
-      else if (point[d] > box.maxCorner()[d])
-        projected_point[d] = box.maxCorner()[d];
-      else
-        projected_point[d] = point[d];
+      auto const p = point[d];
+      auto const lo = box.minCorner()[d];
+      auto const hi = box.maxCorner()[d];
+      auto const t = (p > hi) ? hi : p;
+      projected_point[d] = (t < lo) ? lo : t;
     }
     return projected_point;
   }

@@ -43,6 +43,41 @@ KOKKOS_INLINE_FUNCTION constexpr bool intersects(Geometry1 const &geometry1,
                                                                      geometry2);
 }
 
+namespace Details
+{
+// Exact deferred-sqrt test for `Kokkos::sqrt(d2) <= r`: avoids `sqrt` outside
+// a 4-ULP shell around `r * r` and subnormal `r * r`, falling back to exact
+// `Kokkos::sqrt(d2) <= r` on the boundary shell and special IEEE-754 values.
+template <typename D2, typename R>
+KOKKOS_INLINE_FUNCTION constexpr bool sqrtLessEqual(D2 d2, R r)
+{
+  using T = decltype(d2 + r);
+  if constexpr (std::is_floating_point_v<T>)
+  {
+    T const d2_t = static_cast<T>(d2);
+    T const r_t = static_cast<T>(r);
+    if (!(r_t >= T(0)))
+      return false;
+    T const r2 = r_t * r_t;
+    constexpr T min_norm = KokkosExt::ArithmeticTraits::norm_min<T>::value;
+    constexpr T inf = KokkosExt::ArithmeticTraits::infinity<T>::value;
+    if (r2 >= min_norm && r2 < inf)
+    {
+      if (d2_t <= r2 && d2_t >= T(0))
+        return true;
+      constexpr T eps = KokkosExt::ArithmeticTraits::epsilon<T>::value;
+      if (d2_t > r2 * (T(1) + T(4) * eps))
+        return false;
+    }
+    return Kokkos::sqrt(d2_t) <= r_t;
+  }
+  else
+  {
+    return Kokkos::sqrt(d2) <= r;
+  }
+}
+} // namespace Details
+
 namespace Details::Dispatch
 {
 
@@ -86,7 +121,8 @@ struct intersects<SphereTag, BoxTag, Sphere, Box>
   KOKKOS_FUNCTION static constexpr bool apply(Sphere const &sphere,
                                               Box const &box)
   {
-    return ::ArborX::distance(sphere.centroid(), box) <= sphere.radius();
+    return Details::sqrtLessEqual(
+        Details::distanceSquared(sphere.centroid(), box), sphere.radius());
   }
 };
 
@@ -97,8 +133,9 @@ struct intersects<SphereTag, SphereTag, Sphere1, Sphere2>
   KOKKOS_FUNCTION static constexpr bool apply(Sphere1 const &sphere1,
                                               Sphere2 const &sphere2)
   {
-    return ::ArborX::distance(sphere1.centroid(), sphere2.centroid()) <=
-           sphere1.radius() + sphere2.radius();
+    return Details::sqrtLessEqual(
+        Details::distanceSquared(sphere1.centroid(), sphere2.centroid()),
+        sphere1.radius() + sphere2.radius());
   }
 };
 
@@ -109,7 +146,8 @@ struct intersects<SphereTag, PointTag, Sphere, Point>
   KOKKOS_FUNCTION static constexpr bool apply(Sphere const &sphere,
                                               Point const &point)
   {
-    return ::ArborX::distance(sphere.centroid(), point) <= sphere.radius();
+    return Details::sqrtLessEqual(
+        Details::distanceSquared(sphere.centroid(), point), sphere.radius());
   }
 };
 

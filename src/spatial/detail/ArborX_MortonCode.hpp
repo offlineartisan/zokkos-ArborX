@@ -307,7 +307,11 @@ KOKKOS_INLINE_FUNCTION unsigned int morton32(Point const &p)
   unsigned int r = 0;
   for (int d = 0; d < DIM; ++d)
   {
-    float x = Kokkos::clamp(Float(p[d]) * N, Float(0), Float(N - 1));
+    auto const scaled = Float(p[d]) * N;
+    auto const hi = Float(N - 1);
+    auto const clamped = (scaled > hi) ? hi : scaled;
+    float const x =
+        static_cast<float>((clamped < Float(0)) ? Float(0) : clamped);
     r += (expandBitsBy<DIM - 1>((unsigned int)x) << (DIM - d - 1));
   }
 
@@ -338,7 +342,11 @@ KOKKOS_INLINE_FUNCTION unsigned long long morton64(Point const &p)
   unsigned long long r = 0;
   for (int d = 0; d < DIM; ++d)
   {
-    DefaultFloat x = Kokkos::clamp(Float(p[d]) * N, Float(0), Float(N - 1));
+    auto const scaled = Float(p[d]) * N;
+    auto const hi = Float(N - 1);
+    auto const clamped = (scaled > hi) ? hi : scaled;
+    DefaultFloat const x =
+        static_cast<DefaultFloat>((clamped < Float(0)) ? Float(0) : clamped);
     r += (expandBitsBy<DIM - 1>((unsigned long long)x) << (DIM - d - 1));
   }
 

@@ -32,7 +32,25 @@ namespace Details::Dispatch
 {
 template <typename Tag1, typename Tag2, typename Geometry1, typename Geometry2>
 struct distance;
+
+template <typename Tag1, typename Tag2, typename Geometry1, typename Geometry2>
+struct distanceSquared;
+} // namespace Details::Dispatch
+
+namespace Details
+{
+template <typename Geometry1, typename Geometry2>
+KOKKOS_INLINE_FUNCTION auto distanceSquared(Geometry1 const &geometry1,
+                                            Geometry2 const &geometry2)
+{
+  static_assert(GeometryTraits::dimension_v<Geometry1> ==
+                GeometryTraits::dimension_v<Geometry2>);
+  return Details::Dispatch::DoApply<
+      Details::Dispatch::distanceSquared, GeometryTraits::tag_t<Geometry1>,
+      GeometryTraits::tag_t<Geometry2>, Geometry1, Geometry2>::apply(geometry1,
+                                                                     geometry2);
 }
+} // namespace Details
 
 template <typename Geometry1, typename Geometry2>
 KOKKOS_INLINE_FUNCTION auto distance(Geometry1 const &geometry1,
@@ -51,11 +69,11 @@ namespace Details::Dispatch
 
 using namespace GeometryTraits;
 
-// distance point-point
+// squared distance point-point
 template <typename Point1, typename Point2>
-struct distance<PointTag, PointTag, Point1, Point2>
+struct distanceSquared<PointTag, PointTag, Point1, Point2>
 {
-  KOKKOS_FUNCTION static auto apply(Point1 const &a, Point2 const &b)
+  KOKKOS_INLINE_FUNCTION static auto apply(Point1 const &a, Point2 const &b)
   {
     constexpr int DIM = dimension_v<Point1>;
     // Points may have different coordinate types. Try using implicit
@@ -64,7 +82,7 @@ struct distance<PointTag, PointTag, Point1, Point2>
     Coordinate distance_squared = 0;
     for (int d = 0; d < DIM; ++d)
     {
-      auto tmp = b[d] - a[d];
+      auto const tmp = b[d] - a[d];
       if constexpr (std::is_floating_point_v<Coordinate>)
       {
         // Inlining and optimization can otherwise contract multiply-adds
@@ -79,7 +97,48 @@ struct distance<PointTag, PointTag, Point1, Point2>
         distance_squared += tmp * tmp;
       }
     }
-    return Kokkos::sqrt(distance_squared);
+    return distance_squared;
+  }
+};
+
+// distance point-point
+template <typename Point1, typename Point2>
+struct distance<PointTag, PointTag, Point1, Point2>
+{
+  KOKKOS_FUNCTION static auto apply(Point1 const &a, Point2 const &b)
+  {
+    return Kokkos::sqrt(Details::distanceSquared(a, b));
+  }
+};
+
+// squared distance point-box (fused branchless clamp + FMA, bit-exact with
+// distance(point, closestPoint(point, box)) including empty boxes and NaNs)
+template <typename Point, typename Box>
+struct distanceSquared<PointTag, BoxTag, Point, Box>
+{
+  KOKKOS_INLINE_FUNCTION static auto apply(Point const &point, Box const &box)
+  {
+    constexpr int DIM = dimension_v<Point>;
+    using Coordinate = decltype(box.minCorner()[0] - point[0]);
+    Coordinate distance_squared = 0;
+    for (int d = 0; d < DIM; ++d)
+    {
+      auto const p = point[d];
+      auto const lo = box.minCorner()[d];
+      auto const hi = box.maxCorner()[d];
+      auto const t = (p > hi) ? hi : p;
+      auto const c = (t < lo) ? lo : t;
+      auto const tmp = c - p;
+      if constexpr (std::is_floating_point_v<Coordinate>)
+      {
+        distance_squared = Kokkos::fma(tmp, tmp, distance_squared);
+      }
+      else
+      {
+        distance_squared += tmp * tmp;
+      }
+    }
+    return distance_squared;
   }
 };
 
@@ -89,7 +148,7 @@ struct distance<PointTag, BoxTag, Point, Box>
 {
   KOKKOS_FUNCTION static auto apply(Point const &point, Box const &box)
   {
-    return ::ArborX::distance(point, Experimental::closestPoint(point, box));
+    return Kokkos::sqrt(Details::distanceSquared(point, box));
   }
 };
 
@@ -172,11 +231,11 @@ struct distance<PointTag, TetrahedronTag, Point, Tetrahedron>
   }
 };
 
-// distance box-box
+// squared distance box-box
 template <typename Box1, typename Box2>
-struct distance<BoxTag, BoxTag, Box1, Box2>
+struct distanceSquared<BoxTag, BoxTag, Box1, Box2>
 {
-  KOKKOS_FUNCTION static auto apply(Box1 const &box_a, Box2 const &box_b)
+  KOKKOS_INLINE_FUNCTION static auto apply(Box1 const &box_a, Box2 const &box_b)
   {
     constexpr int DIM = dimension_v<Box1>;
     // Boxes may have different coordinate types. Try using implicit
@@ -189,22 +248,39 @@ struct distance<BoxTag, BoxTag, Box1, Box2>
       auto const a_max = box_a.maxCorner()[d];
       auto const b_min = box_b.minCorner()[d];
       auto const b_max = box_b.maxCorner()[d];
-      if (a_min > b_max)
+      if constexpr (std::is_floating_point_v<Coordinate>)
       {
-        auto const delta = a_min - b_max;
-        distance_squared += delta * delta;
-      }
-      else if (b_min > a_max)
-      {
-        auto const delta = b_min - a_max;
+        auto const g1 = a_min - b_max;
+        auto const g2 = b_min - a_max;
+        auto const g = (g1 > g2) ? g1 : g2;
+        auto const delta = (g > Coordinate(0)) ? g : Coordinate(0);
         distance_squared += delta * delta;
       }
       else
       {
-        // The boxes overlap on this axis: distance along this axis is zero.
+        if (a_min > b_max)
+        {
+          auto const delta = a_min - b_max;
+          distance_squared += delta * delta;
+        }
+        else if (b_min > a_max)
+        {
+          auto const delta = b_min - a_max;
+          distance_squared += delta * delta;
+        }
       }
     }
-    return Kokkos::sqrt(distance_squared);
+    return distance_squared;
+  }
+};
+
+// distance box-box
+template <typename Box1, typename Box2>
+struct distance<BoxTag, BoxTag, Box1, Box2>
+{
+  KOKKOS_FUNCTION static auto apply(Box1 const &box_a, Box2 const &box_b)
+  {
+    return Kokkos::sqrt(Details::distanceSquared(box_a, box_b));
   }
 };
 
