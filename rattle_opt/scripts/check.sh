@@ -29,7 +29,9 @@ bazel test --jobs="$JOBS" \
     --override_module=rattle="$RATTLE_DSP/rattle" \
     --override_module=rattle_dsp_proofs="$RATTLE_DSP/proofs" \
     --disk_cache="$CACHE" --nocache_test_results \
-    //arborx_opt:all
+    @rattle_dsp_proofs//dsp_core:dsp_core_test \
+    @rattle_dsp_proofs//spatial_hpc/arborx:all \
+    @rattle_dsp_proofs//spatial_hpc/arborx_opt:all
 
 bazel build --jobs="$JOBS" \
     --override_module=rattle="$RATTLE_DSP/rattle" \
@@ -40,7 +42,7 @@ bazel build --jobs="$JOBS" \
 cp -f bazel-bin/libarborx_rattle.so build/libarborx_rattle.so
 
 # Zero-axiom, zero-unproved, zero-unsafe audit on proved crates
-if rg -n '^\s*axiom\b|\bunproved\b|proved\s*=\s*False|\bunsafe\s*\{' arborx_opt src proofs BUILD.bazel; then
+if rg -n '^\s*axiom\b|\bunproved\b|proved\s*=\s*False|\bunsafe\s*\{' src proofs BUILD.bazel "$RATTLE_DSP/proofs/spatial_hpc/arborx" "$RATTLE_DSP/proofs/spatial_hpc/arborx_opt"; then
   echo "ERROR: Forbidden axiom/unproved/unsafe token found" >&2
   exit 1
 fi
